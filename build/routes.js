@@ -34565,6 +34565,37 @@ export default {
     ],
     "lang": "zh-CN"
   },
+  "allenai": {
+    "routes": {
+      "/blog": {
+        "path": "/blog",
+        "name": "Blog",
+        "url": "allenai.org/research",
+        "example": "/allenai/blog",
+        "categories": [
+          "programming"
+        ],
+        "maintainers": [
+          "ljh12138164"
+        ],
+        "radar": [
+          {
+            "source": [
+              "allenai.org/research",
+              "allenai.org/blog",
+              "allenai.org/rss.xml"
+            ],
+            "target": "/blog"
+          }
+        ],
+        "location": "blog.ts",
+        "module": () => import('@/routes/allenai/blog.ts')
+      }
+    },
+    "apiRoutes": {},
+    "name": "Ai2",
+    "url": "allenai.org"
+  },
   "allpoetry": {
     "routes": {
       "/:order?": {
