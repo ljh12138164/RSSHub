@@ -9,10 +9,6 @@
     },
     "rewrites": [
         {
-            "source": "/vgc",
-            "destination": "/videogameschronicle"
-        },
-        {
             "source": "/favicon.ico",
             "destination": "/favicon.png"
         }
