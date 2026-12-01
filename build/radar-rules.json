@@ -50401,20 +50401,6 @@
       }
     ]
   },
-  "videogameschronicle.com": {
-    "_name": "VGC (Video Games Chronicle)",
-    "www": [
-      {
-        "title": "Latest articles",
-        "docs": "https://docs.rsshub.app/routes/vgc",
-        "source": [
-          "/",
-          "/feed/"
-        ],
-        "target": "/vgc/"
-      }
-    ]
-  },
   "vice.com": {
     "_name": "VICE",
     "www": [
@@ -50426,6 +50412,20 @@
           "/:language/tag/:topic"
         ],
         "target": "/vice/topic/:topic/:language"
+      }
+    ]
+  },
+  "videogameschronicle.com": {
+    "_name": "VGC (Video Games Chronicle)",
+    "www": [
+      {
+        "title": "Latest articles",
+        "docs": "https://docs.rsshub.app/routes/videogameschronicle",
+        "source": [
+          "/",
+          "/feed/"
+        ],
+        "target": "/videogameschronicle/"
       }
     ]
   },

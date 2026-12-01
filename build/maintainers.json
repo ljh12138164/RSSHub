@@ -8953,11 +8953,11 @@
   "/vertikal/latest": [
     "TonyRL"
   ],
-  "/vgc/": [
-    "ljh12138164"
-  ],
   "/vice/topic/:topic/:language?": [
     "K33k0"
+  ],
+  "/videogameschronicle/": [
+    "ljh12138164"
   ],
   "/vimeo/user/:username/:cat?": [
     "MisteryMonster"
