@@ -3403,6 +3403,7 @@ export type RoutePath =
   | `/temposmart/estates/:pref?/:district?`
   | `/tenant-shop/chintai/:pref?/:type?`
   | `/tencent/cloud/developer/column/:categoryId?`
+  | `/tencent/hunyuan/research/:lang?`
   | `/tencent/news/author/:mid`
   | `/tencent/pvp/newsindex/:type`
   | `/tencent/qcloud/mlvb/changelog`

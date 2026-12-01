@@ -8418,6 +8418,9 @@
   "/tenant-shop/chintai/:pref?/:type?": [
     "pseudoyu"
   ],
+  "/tencent/hunyuan/research/:lang?": [
+    "ljh12138164"
+  ],
   "/tencent/pvp/newsindex/:type": [
     "Jeason0228",
     "HenryQW"
