@@ -3667,7 +3667,7 @@ export type RoutePath =
   | `/vertikal/latest`
   | `/vgnlab/`
   | `/vice/topic/:topic/:language?`
-  | `/videogameschronicle/`
+  | `/videogameschronicle/latest`
   | `/vimeo/category/:category/:staffpicks?`
   | `/vimeo/channel/:channel`
   | `/vimeo/user/:username/:cat?`

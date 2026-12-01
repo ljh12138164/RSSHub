@@ -50425,7 +50425,7 @@
           "/",
           "/feed/"
         ],
-        "target": "/videogameschronicle/"
+        "target": "/videogameschronicle/latest"
       }
     ]
   },

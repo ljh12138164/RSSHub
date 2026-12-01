@@ -23473,7 +23473,7 @@
         docs:"https://docs.rsshub.app/routes/videogameschronicle",
         source:[ "/",
           "/feed/" ],
-        target:"/videogameschronicle/" } ] },
+        target:"/videogameschronicle/latest" } ] },
   "vimeo.com":{ _name:"Vimeo",
     ".":[ { title:"Channel",
         docs:"https://docs.rsshub.app/routes/vimeo",

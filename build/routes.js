@@ -127240,10 +127240,10 @@ export default {
   },
   "videogameschronicle": {
     "routes": {
-      "/": {
-        "path": "/",
+      "/latest": {
+        "path": "/latest",
         "name": "Latest articles",
-        "example": "/videogameschronicle",
+        "example": "/videogameschronicle/latest",
         "url": "www.videogameschronicle.com",
         "categories": [
           "game"
@@ -127262,11 +127262,11 @@ export default {
               "www.videogameschronicle.com/",
               "www.videogameschronicle.com/feed/"
             ],
-            "target": "/"
+            "target": "/latest"
           }
         ],
-        "location": "index.ts",
-        "module": () => import('@/routes/videogameschronicle/index.ts')
+        "location": "latest.ts",
+        "module": () => import('@/routes/videogameschronicle/latest.ts')
       }
     },
     "apiRoutes": {},
