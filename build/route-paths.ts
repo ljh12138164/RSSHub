@@ -3665,6 +3665,7 @@ export type RoutePath =
   | `/vcb-s/category/:cate`
   | `/verfghbw/press`
   | `/vertikal/latest`
+  | `/vgc/`
   | `/vgnlab/`
   | `/vice/topic/:topic/:language?`
   | `/vimeo/category/:category/:staffpicks?`
