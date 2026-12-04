@@ -94,32 +94,19 @@ export const route: Route = {
     description: '获取指定大模型的全项实测成绩明细：包含编程、科研、专业办公、知识问答、真人盲选的单项实测得分、折算分、推理配置与官方评测链接。',
 };
 
-async function handler(ctx: Context): Promise<Data> {
-    const slug = ctx.req.param('slug');
-    if (!slug) {
-        throw new Error('必须提供模型 slug 参数');
+function formatPrice(price: ModelDetailPayload['price']) {
+    if (!price) {
+        return '暂无官方按量价';
     }
+    return `缓存: ¥${price.cachedCny ?? '-'} / 输入: ¥${price.inputCny ?? '-'} / 输出: ¥${price.outputCny ?? '-'} (人民币/百万Token)`;
+}
 
-    const { model, overall, price, categories, evidence, unmeasured, run } = await cache.tryGet(
-        `aihot:leaderboard:model:${slug}`,
-        async () => {
-            const html = await ofetch(`${BASE_URL}/leaderboard/${slug}`, {
-                headers: {
-                    'User-Agent': USER_AGENT,
-                },
-                responseType: 'text',
-            });
-            return unpackTurboStream<ModelDetailPayload>(html, 'leaderboard-model');
-        },
-        3600 * 4
-    );
-    const modelLink = `${BASE_URL}/leaderboard/${slug}`;
+type ModelItemFields = Pick<DataItem, 'link' | 'author' | 'pubDate'>;
+
+function modelOverview(slug: string, { model, overall, price, categories }: ModelDetailPayload, shared: ModelItemFields): DataItem {
     const overallScoreStr = overall?.score?.toFixed(1) ?? '暂无评分';
     const rankStr = overall?.rank ? `第 ${overall.rank} 名` : '暂未排榜';
 
-    const items: DataItem[] = [];
-
-    // 1. Overview summary item
     const subScoresList = (categories || [])
         .map(
             (c) =>
@@ -127,7 +114,7 @@ async function handler(ctx: Context): Promise<Data> {
         )
         .join('');
 
-    const priceText = price ? `缓存: ¥${price.cachedCny ?? '-'} / 输入: ¥${price.inputCny ?? '-'} / 输出: ¥${price.outputCny ?? '-'} (人民币/百万Token)` : '暂无官方按量价';
+    const priceText = formatPrice(price);
 
     const overviewHtml = `
 <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; line-height: 1.6; font-size: 14px;">
@@ -145,79 +132,103 @@ async function handler(ctx: Context): Promise<Data> {
 </div>
     `.trim();
 
-    items.push({
+    return {
         title: `【总览】${model.name} 综合评分 ${overallScoreStr} (${rankStr})`,
-        link: modelLink,
+        ...shared,
         guid: `aihot:model:${slug}:overview`,
-        author: model.provider,
-        pubDate: parseDate(model.releasedAt || run?.generatedAt || Temporal.Now.instant().epochMilliseconds),
         description: overviewHtml,
         category: ['总览', model.provider],
-    });
+    };
+}
 
-    // 2. Evidence items for each domain (编程、科研、专业办公、知识问答、真人盲选)
-    const evidenceGroups = evidence || [];
-    for (const group of evidenceGroups) {
-        const rowsHtml = group.items
-            .map(
-                (b) => `
-    <tr style="border-bottom: 1px solid #eee;">
-      <td style="padding: 8px 12px; font-weight: 600;">
-        ${b.officialUrl ? `<a href="${b.officialUrl}" target="_blank" rel="noopener noreferrer">${b.name}</a>` : b.name}
-        <br/><small style="color: #666; font-weight: normal;">${b.operator}</small>
-      </td>
-      <td style="padding: 8px 12px; color: #0284c7; font-weight: 600;">${b.display}</td>
-      <td style="padding: 8px 12px; color: #16a34a; font-weight: 600;">${b.reading?.toFixed(1) ?? '-'}</td>
-      <td style="padding: 8px 12px;">${b.sourceRank ? `第 ${b.sourceRank} 名` : '-'}</td>
-      <td style="padding: 8px 12px; color: #555;"><small>${b.configurationLabel || '默认配置'}</small></td>
-    </tr>
-        `
-            )
-            .join('');
+function modelEvidence(slug: string, model: ModelDetailPayload['model'], group: CategoryEvidenceGroup, shared: ModelItemFields): DataItem {
+    const rowsHtml = group.items
+        .map(
+            (b) => `
+<tr style="border-bottom: 1px solid #eee;">
+  <td style="padding: 8px 12px; font-weight: 600;">
+    ${b.officialUrl ? `<a href="${b.officialUrl}" target="_blank" rel="noopener noreferrer">${b.name}</a>` : b.name}
+    <br/><small style="color: #666; font-weight: normal;">${b.operator}</small>
+  </td>
+  <td style="padding: 8px 12px; color: #0284c7; font-weight: 600;">${b.display}</td>
+  <td style="padding: 8px 12px; color: #16a34a; font-weight: 600;">${b.reading?.toFixed(1) ?? '-'}</td>
+  <td style="padding: 8px 12px;">${b.sourceRank ? `第 ${b.sourceRank} 名` : '-'}</td>
+  <td style="padding: 8px 12px; color: #555;"><small>${b.configurationLabel || '默认配置'}</small></td>
+</tr>
+    `
+        )
+        .join('');
 
-        const groupDescription = `
+    const groupDescription = `
 <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; line-height: 1.6; font-size: 14px;">
   <h3>${group.name}领域评测成绩（得分：${group.score?.toFixed(1) ?? '未测'} 分 · 共 ${group.items.length} 项实测）</h3>
   <table style="width: 100%; border-collapse: collapse; text-align: left; margin: 12px 0;">
-    <thead>
-      <tr style="background-color: #f8fafc; border-bottom: 2px solid #e2e8f0;">
-        <th style="padding: 8px 12px;">评测项目 (机构)</th>
-        <th style="padding: 8px 12px;">实测原始成绩</th>
-        <th style="padding: 8px 12px;">折算能力分</th>
-        <th style="padding: 8px 12px;">单项名次</th>
-        <th style="padding: 8px 12px;">测试运行配置</th>
-      </tr>
-    </thead>
-    <tbody>
-      ${rowsHtml}
-    </tbody>
+<thead>
+  <tr style="background-color: #f8fafc; border-bottom: 2px solid #e2e8f0;">
+    <th style="padding: 8px 12px;">评测项目 (机构)</th>
+    <th style="padding: 8px 12px;">实测原始成绩</th>
+    <th style="padding: 8px 12px;">折算能力分</th>
+    <th style="padding: 8px 12px;">单项名次</th>
+    <th style="padding: 8px 12px;">测试运行配置</th>
+  </tr>
+</thead>
+<tbody>
+  ${rowsHtml}
+</tbody>
   </table>
 </div>
-        `.trim();
+    `.trim();
 
-        items.push({
-            title: `【${group.name}】${model.name} 领域得分: ${group.score?.toFixed(1) ?? '未测'} 分 (${group.items.length}项实测)`,
-            link: modelLink,
-            guid: `aihot:model:${slug}:${group.key}`,
-            author: model.provider,
-            pubDate: parseDate(model.releasedAt || run?.generatedAt || Temporal.Now.instant().epochMilliseconds),
-            description: groupDescription,
-            category: [group.name, model.provider],
-        });
+    return {
+        title: `【${group.name}】${model.name} 领域得分: ${group.score?.toFixed(1) ?? '未测'} 分 (${group.items.length}项实测)`,
+        ...shared,
+        guid: `aihot:model:${slug}:${group.key}`,
+        description: groupDescription,
+        category: [group.name, model.provider],
+    };
+}
+
+function unmeasuredItem(slug: string, model: ModelDetailPayload['model'], unmeasured: NonNullable<ModelDetailPayload['unmeasured']>, shared: ModelItemFields): DataItem {
+    const unmeasuredList = unmeasured.map((u) => `<li>${u.name}${u.operator ? ` (${u.operator})` : ''}</li>`).join('');
+    return {
+        title: `【待测项】${model.name} 尚未取得成绩的评测 (${unmeasured.length}项)`,
+        ...shared,
+        guid: `aihot:model:${slug}:unmeasured`,
+        description: `<div style="font-family: sans-serif;"><h3>尚未取得有效成绩的公开评测项（${unmeasured.length}项）：</h3><ul>${unmeasuredList}</ul></div>`,
+        category: ['待测项', model.provider],
+    };
+}
+
+async function handler(ctx: Context): Promise<Data> {
+    const slug = ctx.req.param('slug');
+    if (!slug) {
+        throw new Error('必须提供模型 slug 参数');
     }
 
-    // 3. Unmeasured items (if any)
-    if (unmeasured && unmeasured.length > 0) {
-        const unmeasuredList = unmeasured.map((u) => `<li>${u.name}${u.operator ? ` (${u.operator})` : ''}</li>`).join('');
-        items.push({
-            title: `【待测项】${model.name} 尚未取得成绩的评测 (${unmeasured.length}项)`,
-            link: modelLink,
-            guid: `aihot:model:${slug}:unmeasured`,
-            author: model.provider,
-            pubDate: parseDate(model.releasedAt || run?.generatedAt || Temporal.Now.instant().epochMilliseconds),
-            description: `<div style="font-family: sans-serif;"><h3>尚未取得有效成绩的公开评测项（${unmeasured.length}项）：</h3><ul>${unmeasuredList}</ul></div>`,
-            category: ['待测项', model.provider],
-        });
+    const payload = await cache.tryGet(
+        `aihot:leaderboard:model:${slug}`,
+        async () => {
+            const html = await ofetch(`${BASE_URL}/leaderboard/${slug}`, {
+                headers: {
+                    'User-Agent': USER_AGENT,
+                },
+                responseType: 'text',
+            });
+            return unpackTurboStream<ModelDetailPayload>(html, 'leaderboard-model');
+        },
+        3600 * 4
+    );
+    const modelLink = `${BASE_URL}/leaderboard/${slug}`;
+    const { model, run, evidence, unmeasured } = payload;
+    const date = model.releasedAt || run?.generatedAt;
+    const shared = { link: modelLink, author: model.provider, pubDate: date ? parseDate(date) : undefined };
+    const items = [modelOverview(slug, payload, shared)];
+    const groups = evidence ?? [];
+    for (const group of groups) {
+        items.push(modelEvidence(slug, model, group, shared));
+    }
+    if (unmeasured?.length) {
+        items.push(unmeasuredItem(slug, model, unmeasured, shared));
     }
 
     return {
