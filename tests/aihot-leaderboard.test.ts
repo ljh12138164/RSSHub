@@ -242,6 +242,23 @@ describe('AIHOT Leaderboard Routes', () => {
         expect(coding.description).toContain('76.5');
     });
 
+    it('keeps the model detail available when scores are null', async () => {
+        const evidence = mockModelPayload.evidence[0];
+        vi.mocked(cache.tryGet).mockResolvedValueOnce({
+            ...mockModelPayload,
+            overall: { score: null },
+            categories: [{ ...mockModelPayload.categories[0], score: null, coverage: 0 }],
+            evidence: [{ ...evidence, score: null, items: [{ ...evidence.items[0], reading: null }] }],
+        });
+        const ctx = { req: { param: () => 'gemini-4-carbon' } } as never;
+
+        const result = await modelHandler(ctx);
+
+        expect(result.item?.[0].title).toContain('暂无评分');
+        expect(result.item?.[0].description).toContain('覆盖率 0%');
+        expect(result.item?.[1].title).toContain('未测');
+    });
+
     it('returns single benchmark leaderboard rows', async () => {
         vi.mocked(cache.tryGet).mockResolvedValueOnce(mockSourcePayload);
 

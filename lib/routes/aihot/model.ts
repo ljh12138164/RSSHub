@@ -12,7 +12,7 @@ interface BenchmarkEvidenceItem {
     name: string;
     operator: string;
     display: string;
-    reading?: number;
+    reading?: number | null;
     sourceRank?: number;
     configurationLabel?: string;
     officialUrl?: string;
@@ -22,7 +22,7 @@ interface BenchmarkEvidenceItem {
 interface CategoryEvidenceGroup {
     key: string;
     name: string;
-    score: number;
+    score: number | null;
     items: BenchmarkEvidenceItem[];
 }
 
@@ -37,8 +37,8 @@ interface ModelDetailPayload {
     };
     overall?: {
         rank?: number;
-        score?: number;
-        coverage?: number;
+        score?: number | null;
+        coverage?: number | null;
     };
     price?: {
         currency?: string;
@@ -55,8 +55,8 @@ interface ModelDetailPayload {
         key: string;
         name: string;
         rank?: number;
-        score?: number;
-        coverage?: number;
+        score?: number | null;
+        coverage?: number | null;
         sourceCount?: number;
     }>;
     evidence?: CategoryEvidenceGroup[];
@@ -114,7 +114,7 @@ async function handler(ctx: Context): Promise<Data> {
         3600 * 4
     );
     const modelLink = `${BASE_URL}/leaderboard/${slug}`;
-    const overallScoreStr = overall?.score === undefined ? '暂无评分' : overall.score.toFixed(1);
+    const overallScoreStr = overall?.score?.toFixed(1) ?? '暂无评分';
     const rankStr = overall?.rank ? `第 ${overall.rank} 名` : '暂未排榜';
 
     const items: DataItem[] = [];
@@ -123,7 +123,7 @@ async function handler(ctx: Context): Promise<Data> {
     const subScoresList = (categories || [])
         .map(
             (c) =>
-                `<li><strong>${c.name}：</strong>${c.score === undefined ? '-' : c.score.toFixed(1)}分${c.rank ? ` (第${c.rank}名)` : ''} · 测了 ${c.sourceCount ?? '-'} 项 (覆盖率 ${c.coverage ? (c.coverage * 100).toFixed(0) : '-'}%)</li>`
+                `<li><strong>${c.name}：</strong>${c.score?.toFixed(1) ?? '-'}分${c.rank ? ` (第${c.rank}名)` : ''} · 测了 ${c.sourceCount ?? '-'} 项 (覆盖率 ${typeof c.coverage === 'number' ? (c.coverage * 100).toFixed(0) : '-'}%)</li>`
         )
         .join('');
 
@@ -167,7 +167,7 @@ async function handler(ctx: Context): Promise<Data> {
         <br/><small style="color: #666; font-weight: normal;">${b.operator}</small>
       </td>
       <td style="padding: 8px 12px; color: #0284c7; font-weight: 600;">${b.display}</td>
-      <td style="padding: 8px 12px; color: #16a34a; font-weight: 600;">${b.reading === undefined ? '-' : b.reading.toFixed(1)}</td>
+      <td style="padding: 8px 12px; color: #16a34a; font-weight: 600;">${b.reading?.toFixed(1) ?? '-'}</td>
       <td style="padding: 8px 12px;">${b.sourceRank ? `第 ${b.sourceRank} 名` : '-'}</td>
       <td style="padding: 8px 12px; color: #555;"><small>${b.configurationLabel || '默认配置'}</small></td>
     </tr>
@@ -177,7 +177,7 @@ async function handler(ctx: Context): Promise<Data> {
 
         const groupDescription = `
 <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; line-height: 1.6; font-size: 14px;">
-  <h3>${group.name}领域评测成绩（得分：${group.score.toFixed(1)} 分 · 共 ${group.items.length} 项实测）</h3>
+  <h3>${group.name}领域评测成绩（得分：${group.score?.toFixed(1) ?? '未测'} 分 · 共 ${group.items.length} 项实测）</h3>
   <table style="width: 100%; border-collapse: collapse; text-align: left; margin: 12px 0;">
     <thead>
       <tr style="background-color: #f8fafc; border-bottom: 2px solid #e2e8f0;">
@@ -196,7 +196,7 @@ async function handler(ctx: Context): Promise<Data> {
         `.trim();
 
         items.push({
-            title: `【${group.name}】${model.name} 领域得分: ${group.score.toFixed(1)} 分 (${group.items.length}项实测)`,
+            title: `【${group.name}】${model.name} 领域得分: ${group.score?.toFixed(1) ?? '未测'} 分 (${group.items.length}项实测)`,
             link: modelLink,
             guid: `aihot:model:${slug}:${group.key}`,
             author: model.provider,
