@@ -7,6 +7,17 @@
             "includeFiles": "node_modules/.pnpm/patchright-core@*/node_modules/patchright-core/**"
         }
     },
+    "headers": [
+        {
+            "source": "/aihot/leaderboard/:category(overall|coding|reasoning|professional|knowledge)?",
+            "headers": [
+                {
+                    "key": "Vercel-CDN-Cache-Control",
+                    "value": "public, s-maxage=1800"
+                }
+            ]
+        }
+    ],
     "rewrites": [
         {
             "source": "/favicon.ico",
